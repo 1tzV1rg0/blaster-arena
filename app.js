@@ -1,5 +1,6 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+const arena = document.querySelector(".arena");
 const info = document.getElementById("info");
 const restartBtn = document.getElementById("restartBtn");
 const controlButtons = document.querySelectorAll(".control-btn");
@@ -62,6 +63,7 @@ const BOSS_LIST = [
 // These objects remember which keyboard and touch controls are being held down.
 const keys = {};
 const touchKeys = {};
+let pointerShooting = false;
 
 let player;
 let bullets;
@@ -194,6 +196,26 @@ for (const button of controlButtons) {
   });
 }
 
+arena.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  pointerShooting = true;
+  arena.setPointerCapture(event.pointerId);
+  shootIfReady(performance.now());
+});
+
+arena.addEventListener("pointerup", event => {
+  event.preventDefault();
+  pointerShooting = false;
+});
+
+arena.addEventListener("pointercancel", () => {
+  pointerShooting = false;
+});
+
+arena.addEventListener("lostpointercapture", () => {
+  pointerShooting = false;
+});
+
 document.addEventListener("touchmove", event => {
   event.preventDefault();
 }, { passive: false });
@@ -261,9 +283,17 @@ function isControlHeld(keyName) {
 }
 
 function handleShooting(time) {
+  if (!isControlHeld(" ") && !pointerShooting) {
+    return;
+  }
+
+  shootIfReady(time);
+}
+
+function shootIfReady(time) {
   const shootDelay = getShootDelay();
 
-  if (!isControlHeld(" ") || time - lastShotTime < shootDelay) {
+  if (gameOver || win || waitingForUpgrade || time - lastShotTime < shootDelay) {
     return;
   }
 

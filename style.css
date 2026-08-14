@@ -203,11 +203,6 @@ button:disabled {
   grid-area: right;
 }
 
-.shoot {
-  min-height: 64px;
-  background: #a25b2a;
-}
-
 #restartBtn {
   display: none;
   min-height: 44px;
