@@ -36,15 +36,6 @@
           <button id="armorUpgradeBtn" type="button" class="panel-btn">2 Upgrade Armor</button>
         </section>
 
-        <section class="touch-controls" aria-label="Touch controls">
-          <div class="move-pad">
-            <button type="button" class="control-btn up" data-key="ArrowUp">Up</button>
-            <button type="button" class="control-btn left" data-key="ArrowLeft">Left</button>
-            <button type="button" class="control-btn down" data-key="ArrowDown">Down</button>
-            <button type="button" class="control-btn right" data-key="ArrowRight">Right</button>
-          </div>
-        </section>
-
         <button id="restartBtn" type="button">Restart</button>
       </aside>
 
@@ -52,6 +43,9 @@
         <p id="info"></p>
         <div class="arena">
           <canvas id="gameCanvas" width="1150" height="680"></canvas>
+          <div id="joystick" class="joystick" aria-label="Movement joystick">
+            <div id="joystickKnob" class="joystick-knob"></div>
+          </div>
         </div>
       </div>
     </div>

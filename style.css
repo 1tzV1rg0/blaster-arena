@@ -144,8 +144,7 @@ button {
   background: #704f13;
 }
 
-button:active,
-.control-btn.active {
+button:active {
   background: #778294;
   transform: scale(0.97);
 }
@@ -166,42 +165,32 @@ button:disabled {
   color: #80e6ff;
 }
 
-.touch-controls {
-  display: grid;
-  gap: 10px;
+.joystick {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: clamp(82px, 13vw, 124px);
+  aspect-ratio: 1;
+  border: 3px solid rgba(232, 237, 242, 0.75);
+  border-radius: 50%;
+  background: rgba(20, 24, 32, 0.62);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(255, 255, 255, 0.08);
   touch-action: none;
+  z-index: 2;
 }
 
-.move-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-areas:
-    ". up ."
-    "left down right";
-  gap: 7px;
-}
-
-.control-btn {
-  min-height: 46px;
-  padding: 8px;
-  font-size: 14px;
-  touch-action: none;
-}
-
-.up {
-  grid-area: up;
-}
-
-.left {
-  grid-area: left;
-}
-
-.down {
-  grid-area: down;
-}
-
-.right {
-  grid-area: right;
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42%;
+  aspect-ratio: 1;
+  border: 2px solid #fff4b0;
+  border-radius: 50%;
+  background: #f7d46a;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 #restartBtn {
@@ -283,11 +272,16 @@ button:disabled {
     padding: 8px;
   }
 
-  .panel-btn,
-  .control-btn {
+  .panel-btn {
     min-height: 38px;
     padding: 7px 8px;
     font-size: 14px;
+  }
+
+  .joystick {
+    left: 14px;
+    bottom: 14px;
+    width: clamp(76px, 24vw, 104px);
   }
 }
 
@@ -313,9 +307,14 @@ button:disabled {
     padding: 8px;
   }
 
-  .panel-btn,
-  .control-btn {
+  .panel-btn {
     min-height: 34px;
     padding: 6px 8px;
+  }
+
+  .joystick {
+    left: 12px;
+    bottom: 12px;
+    width: clamp(70px, 14vw, 94px);
   }
 }

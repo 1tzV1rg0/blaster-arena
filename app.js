@@ -1,9 +1,10 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const arena = document.querySelector(".arena");
+const joystick = document.getElementById("joystick");
+const joystickKnob = document.getElementById("joystickKnob");
 const info = document.getElementById("info");
 const restartBtn = document.getElementById("restartBtn");
-const controlButtons = document.querySelectorAll(".control-btn");
 const upgradeMenu = document.getElementById("upgradeMenu");
 const gunUpgradeBtn = document.getElementById("gunUpgradeBtn");
 const armorUpgradeBtn = document.getElementById("armorUpgradeBtn");
@@ -60,9 +61,9 @@ const BOSS_LIST = [
   { number: 4, wave: 20, health: 1200, size: 130, damage: 90, speed: 1.55 }
 ];
 
-// These objects remember which keyboard and touch controls are being held down.
+// This object remembers which keyboard controls are being held down.
 const keys = {};
-const touchKeys = {};
+const joystickInput = { x: 0, y: 0, active: false, pointerId: null };
 let pointerShooting = false;
 
 let player;
@@ -232,33 +233,6 @@ molotovBtn.addEventListener("click", useMolotovSkill);
 window.addEventListener("resize", scheduleResizeCanvas);
 window.addEventListener("orientationchange", scheduleResizeCanvas);
 
-for (const button of controlButtons) {
-  const keyName = button.dataset.key;
-
-  button.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    touchKeys[keyName] = true;
-    button.classList.add("active");
-    button.setPointerCapture(event.pointerId);
-  });
-
-  button.addEventListener("pointerup", event => {
-    event.preventDefault();
-    touchKeys[keyName] = false;
-    button.classList.remove("active");
-  });
-
-  button.addEventListener("pointercancel", () => {
-    touchKeys[keyName] = false;
-    button.classList.remove("active");
-  });
-
-  button.addEventListener("lostpointercapture", () => {
-    touchKeys[keyName] = false;
-    button.classList.remove("active");
-  });
-}
-
 arena.addEventListener("pointerdown", event => {
   event.preventDefault();
   pointerShooting = true;
@@ -278,6 +252,33 @@ arena.addEventListener("pointercancel", () => {
 arena.addEventListener("lostpointercapture", () => {
   pointerShooting = false;
 });
+
+joystick.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  event.stopPropagation();
+  joystickInput.active = true;
+  joystickInput.pointerId = event.pointerId;
+  joystick.setPointerCapture(event.pointerId);
+  updateJoystick(event);
+});
+
+joystick.addEventListener("pointermove", event => {
+  if (!joystickInput.active || event.pointerId !== joystickInput.pointerId) {
+    return;
+  }
+
+  event.preventDefault();
+  updateJoystick(event);
+});
+
+joystick.addEventListener("pointerup", event => {
+  if (event.pointerId === joystickInput.pointerId) {
+    resetJoystick();
+  }
+});
+
+joystick.addEventListener("pointercancel", resetJoystick);
+joystick.addEventListener("lostpointercapture", resetJoystick);
 
 document.addEventListener("touchmove", event => {
   event.preventDefault();
@@ -320,17 +321,28 @@ function handleGameKey(keyName) {
 }
 
 function movePlayer() {
+  let moveX = joystickInput.x;
+  let moveY = joystickInput.y;
+
   if (isControlHeld("ArrowLeft")) {
-    player.x -= player.speed;
+    moveX -= 1;
   }
   if (isControlHeld("ArrowRight")) {
-    player.x += player.speed;
+    moveX += 1;
   }
   if (isControlHeld("ArrowUp")) {
-    player.y -= player.speed;
+    moveY -= 1;
   }
   if (isControlHeld("ArrowDown")) {
-    player.y += player.speed;
+    moveY += 1;
+  }
+
+  const distance = Math.hypot(moveX, moveY);
+
+  if (distance > 0) {
+    const speedScale = Math.min(1, distance);
+    player.x += (moveX / distance) * player.speed * speedScale;
+    player.y += (moveY / distance) * player.speed * speedScale;
   }
 
   player.x = clamp(player.x, player.radius, canvas.width - player.radius);
@@ -342,7 +354,33 @@ function clamp(value, min, max) {
 }
 
 function isControlHeld(keyName) {
-  return keys[keyName] || touchKeys[keyName];
+  return keys[keyName];
+}
+
+function updateJoystick(event) {
+  const rect = joystick.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const maxDistance = rect.width * 0.34;
+  const dx = event.clientX - centerX;
+  const dy = event.clientY - centerY;
+  const distance = Math.hypot(dx, dy);
+  const limitedDistance = Math.min(distance, maxDistance);
+  const angle = Math.atan2(dy, dx);
+  const knobX = distance === 0 ? 0 : Math.cos(angle) * limitedDistance;
+  const knobY = distance === 0 ? 0 : Math.sin(angle) * limitedDistance;
+
+  joystickInput.x = distance === 0 ? 0 : knobX / maxDistance;
+  joystickInput.y = distance === 0 ? 0 : knobY / maxDistance;
+  joystickKnob.style.transform = "translate(calc(-50% + " + knobX + "px), calc(-50% + " + knobY + "px))";
+}
+
+function resetJoystick() {
+  joystickInput.x = 0;
+  joystickInput.y = 0;
+  joystickInput.active = false;
+  joystickInput.pointerId = null;
+  joystickKnob.style.transform = "translate(-50%, -50%)";
 }
 
 function handleShooting(time) {
