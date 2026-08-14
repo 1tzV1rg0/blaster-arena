@@ -49,6 +49,8 @@ const MOLOTOV_FIRE_TICK_TIME = 500;
 const ENEMY_NORMAL_START_SPEED = 0.5;
 const ENEMY_STRONG_START_SPEED = 0.8;
 const ENEMY_MAX_SPEED = 2.0;
+const CANNON_LENGTH = 26;
+const CANNON_WIDTH = 12;
 
 const BOSS_LIST = [
   { number: 1, wave: 5, health: 130, size: 80, damage: 30, speed: 1.1 },
@@ -282,10 +284,12 @@ function getShootDelay() {
 }
 
 function createBullet() {
+  const cannonTipY = player.y - player.radius - CANNON_LENGTH;
+
   if (player.activeSkill === "rocket") {
     return {
       x: player.x,
-      y: player.y - player.radius,
+      y: cannonTipY,
       radius: 10,
       speed: 7,
       damage: ROCKET_DAMAGE,
@@ -295,7 +299,7 @@ function createBullet() {
 
   return {
     x: player.x,
-    y: player.y - player.radius,
+    y: cannonTipY,
     radius: player.weapon === "laser" ? 5 : 6,
     speed: player.weapon === "laser" ? 10 : 8,
     damage: getCurrentBulletDamage(),
@@ -831,6 +835,19 @@ function drawBossHealthBar() {
 }
 
 function drawPlayer() {
+  const cannonX = player.x - CANNON_WIDTH / 2;
+  const cannonY = player.y - player.radius - CANNON_LENGTH + 4;
+
+  ctx.fillStyle = player.weapon === "laser" ? "#80e6ff" : "#4e5967";
+  ctx.fillRect(cannonX, cannonY, CANNON_WIDTH, CANNON_LENGTH);
+
+  ctx.strokeStyle = "#dce6f2";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cannonX, cannonY, CANNON_WIDTH, CANNON_LENGTH);
+
+  ctx.fillStyle = "#18191d";
+  ctx.fillRect(player.x - CANNON_WIDTH / 2 - 2, cannonY - 4, CANNON_WIDTH + 4, 5);
+
   ctx.fillStyle = "#3288ff";
   ctx.beginPath();
   ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
