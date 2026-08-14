@@ -15,14 +15,15 @@ body {
   font-family: Arial, sans-serif;
   background: #18191d;
   color: white;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .game-wrap {
   width: 100vw;
-  height: 100vh;
-  min-height: 520px;
+  height: 100dvh;
+  min-height: 560px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -95,7 +96,7 @@ h1 {
 .arena {
   position: relative;
   width: 100%;
-  max-width: 1200px;
+  max-width: min(1200px, 100%);
   flex: 1;
   aspect-ratio: 115 / 68;
   min-height: 240px;
@@ -216,8 +217,14 @@ button:disabled {
     overflow: auto;
   }
 
+  .game-wrap {
+    height: auto;
+    min-height: 100dvh;
+  }
+
   .game-layout {
     grid-template-columns: 1fr;
+    align-content: start;
   }
 
   .control-panel {
@@ -227,10 +234,14 @@ button:disabled {
 
   .game-area {
     order: 1;
+    overflow: visible;
   }
 
   .arena {
     max-width: 100%;
+    height: min(52dvh, calc((100vw - 24px) * 0.5913));
+    min-height: 220px;
+    flex: none;
   }
 
   .panel-section {
@@ -245,6 +256,12 @@ button:disabled {
 @media (max-width: 560px) {
   .game-wrap {
     padding: 8px;
+    gap: 8px;
+    min-height: 100dvh;
+  }
+
+  h1 {
+    font-size: 24px;
   }
 
   .panel-section {
@@ -252,6 +269,53 @@ button:disabled {
   }
 
   #info {
-    min-height: 74px;
+    min-height: 68px;
+    font-size: 12px;
+  }
+
+  .arena {
+    height: min(46dvh, calc((100vw - 16px) * 0.5913));
+    min-height: 190px;
+  }
+
+  .control-panel {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .panel-btn,
+  .control-btn {
+    min-height: 38px;
+    padding: 7px 8px;
+    font-size: 14px;
+  }
+}
+
+@media (max-height: 620px) and (orientation: landscape) {
+  .game-wrap {
+    min-height: 100dvh;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+
+  #info {
+    min-height: 42px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .control-panel {
+    gap: 7px;
+    padding: 8px;
+  }
+
+  .panel-btn,
+  .control-btn {
+    min-height: 34px;
+    padding: 6px 8px;
   }
 }

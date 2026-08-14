@@ -84,8 +84,69 @@ let lastShotTime;
 let lastEnemySpawnTime;
 let lastBossHitTime;
 let animationId;
+let resizeFrameId;
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const nextWidth = Math.max(320, Math.round(rect.width));
+  const nextHeight = Math.max(190, Math.round(rect.height));
+  const oldWidth = canvas.width || nextWidth;
+  const oldHeight = canvas.height || nextHeight;
+
+  if (canvas.width === nextWidth && canvas.height === nextHeight) {
+    return;
+  }
+
+  canvas.width = nextWidth;
+  canvas.height = nextHeight;
+
+  if (!player) {
+    return;
+  }
+
+  const scaleX = nextWidth / oldWidth;
+  const scaleY = nextHeight / oldHeight;
+  scalePoint(player, scaleX, scaleY);
+
+  for (const bullet of bullets) {
+    scalePoint(bullet, scaleX, scaleY);
+  }
+
+  for (const enemy of enemies) {
+    scalePoint(enemy, scaleX, scaleY);
+  }
+
+  for (const fire of fireAreas) {
+    scalePoint(fire, scaleX, scaleY);
+  }
+
+  if (boss) {
+    scalePoint(boss, scaleX, scaleY);
+  }
+
+  player.x = clamp(player.x, player.radius, canvas.width - player.radius);
+  player.y = clamp(player.y, player.radius, canvas.height - player.radius);
+}
+
+function scalePoint(item, scaleX, scaleY) {
+  item.x *= scaleX;
+  item.y *= scaleY;
+}
+
+function scheduleResizeCanvas() {
+  if (resizeFrameId) {
+    cancelAnimationFrame(resizeFrameId);
+  }
+
+  resizeFrameId = requestAnimationFrame(() => {
+    resizeFrameId = null;
+    resizeCanvas();
+  });
+}
 
 function startGame() {
+  resizeCanvas();
+
   player = {
     x: canvas.width / 2,
     y: canvas.height - 80,
@@ -168,6 +229,8 @@ shieldBtn.addEventListener("click", activateShield);
 rocketBtn.addEventListener("click", activateRocketSkill);
 minigunBtn.addEventListener("click", activateMinigunSkill);
 molotovBtn.addEventListener("click", useMolotovSkill);
+window.addEventListener("resize", scheduleResizeCanvas);
+window.addEventListener("orientationchange", scheduleResizeCanvas);
 
 for (const button of controlButtons) {
   const keyName = button.dataset.key;
@@ -846,12 +909,13 @@ function drawBossHealthBar() {
     return;
   }
 
-  const barWidth = 420;
+  const barWidth = Math.min(420, canvas.width - 36);
   const barHeight = 20;
   const x = (canvas.width - barWidth) / 2;
   const y = 18;
   const healthPercent = Math.max(0, boss.health / boss.maxHealth);
 
+  ctx.save();
   ctx.fillStyle = "white";
   ctx.fillRect(x - 2, y - 2, barWidth + 4, barHeight + 4);
   ctx.fillStyle = "black";
@@ -860,8 +924,10 @@ function drawBossHealthBar() {
   ctx.fillRect(x, y, barWidth * healthPercent, barHeight);
 
   ctx.fillStyle = "white";
-  ctx.font = "15px Arial";
-  ctx.fillText("Boss " + boss.number + " Health", x + 155, y + 15);
+  ctx.font = Math.max(12, Math.min(15, canvas.width / 28)) + "px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("Boss " + boss.number + " Health", canvas.width / 2, y + 15);
+  ctx.restore();
 }
 
 function drawPlayer() {
@@ -952,11 +1018,12 @@ function drawMessage() {
     return;
   }
 
+  ctx.save();
   ctx.fillStyle = "white";
-  ctx.font = "50px Arial";
+  ctx.font = Math.max(28, Math.min(50, canvas.width / 8)) + "px Arial";
   ctx.textAlign = "center";
   ctx.fillText(win ? "YOU WIN!" : "GAME OVER", canvas.width / 2, canvas.height / 2);
-  ctx.textAlign = "left";
+  ctx.restore();
 }
 
 function updateInfo() {
