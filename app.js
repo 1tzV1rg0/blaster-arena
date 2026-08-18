@@ -202,7 +202,7 @@ function startGame() {
 document.addEventListener("keydown", event => {
   keys[event.key] = true;
 
-  if (waitingForUpgrade) {
+  if (waitingForUpgrade && (event.key === "1" || event.key === "2")) {
     handleUpgradeKey(event.key);
   } else {
     handleGameKey(event.key);
@@ -394,7 +394,7 @@ function handleShooting(time) {
 function shootIfReady(time) {
   const shootDelay = getShootDelay();
 
-  if (gameOver || win || waitingForUpgrade || time - lastShotTime < shootDelay) {
+  if (gameOver || win || time - lastShotTime < shootDelay) {
     return;
   }
 
@@ -728,9 +728,6 @@ function finishUpgrade() {
   waitingForUpgrade = false;
   upgradeMenu.classList.remove("show");
 
-  const now = performance.now();
-  lastEnemySpawnTime = now;
-  lastBossHitTime = now;
   updateAllButtons();
   updateInfo();
   showUpgradeIfNeeded();
@@ -1231,7 +1228,7 @@ function updateShieldButton(time) {
 function gameLoop(time) {
   updateTimedPowerups(time);
 
-  if (!gameOver && !win && !waitingForUpgrade) {
+  if (!gameOver && !win) {
     update(time);
   }
 
