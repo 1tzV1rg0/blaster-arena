@@ -193,10 +193,19 @@ button:disabled {
   pointer-events: none;
 }
 
+#pauseBtn,
 #restartBtn {
   display: none;
   min-height: 44px;
   padding: 8px 12px;
+}
+
+#pauseBtn {
+  display: block;
+  background: #1c765a;
+}
+
+#restartBtn {
   background: #0b6c9d;
 }
 

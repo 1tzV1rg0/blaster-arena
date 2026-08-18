@@ -5,6 +5,7 @@ const joystick = document.getElementById("joystick");
 const joystickKnob = document.getElementById("joystickKnob");
 const info = document.getElementById("info");
 const restartBtn = document.getElementById("restartBtn");
+const pauseBtn = document.getElementById("pauseBtn");
 const upgradeMenu = document.getElementById("upgradeMenu");
 const gunUpgradeBtn = document.getElementById("gunUpgradeBtn");
 const armorUpgradeBtn = document.getElementById("armorUpgradeBtn");
@@ -76,6 +77,7 @@ let wave;
 let defeatedThisWave;
 let gameOver;
 let win;
+let paused;
 let waitingForUpgrade;
 let nextUpgradeScore;
 let spawnedBossNumbers;
@@ -84,6 +86,7 @@ let shieldActiveUntil;
 let lastShotTime;
 let lastEnemySpawnTime;
 let lastBossHitTime;
+let pauseStartedAt;
 let animationId;
 let resizeFrameId;
 
@@ -180,6 +183,7 @@ function startGame() {
   defeatedThisWave = 0;
   gameOver = false;
   win = false;
+  paused = false;
   waitingForUpgrade = false;
   nextUpgradeScore = SCORE_UPGRADE_STEP;
   spawnedBossNumbers = [];
@@ -188,6 +192,9 @@ function startGame() {
   lastShotTime = 0;
   lastEnemySpawnTime = 0;
   lastBossHitTime = 0;
+  pauseStartedAt = 0;
+  pauseBtn.textContent = "Pause";
+  pauseBtn.disabled = false;
   restartBtn.style.display = "none";
   upgradeMenu.classList.remove("show");
   updateAllButtons();
@@ -200,6 +207,11 @@ function startGame() {
 }
 
 document.addEventListener("keydown", event => {
+  if (event.repeat && event.key.toLowerCase() === "p") {
+    event.preventDefault();
+    return;
+  }
+
   keys[event.key] = true;
 
   if (waitingForUpgrade && (event.key === "1" || event.key === "2")) {
@@ -208,7 +220,7 @@ document.addEventListener("keydown", event => {
     handleGameKey(event.key);
   }
 
-  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "s", "S", "1", "2", "3", "4", "5"].includes(event.key)) {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "p", "P", "s", "S", "1", "2", "3", "4", "5"].includes(event.key)) {
     event.preventDefault();
   }
 });
@@ -216,12 +228,13 @@ document.addEventListener("keydown", event => {
 document.addEventListener("keyup", event => {
   keys[event.key] = false;
 
-  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "s", "S", "1", "2", "3", "4", "5"].includes(event.key)) {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "p", "P", "s", "S", "1", "2", "3", "4", "5"].includes(event.key)) {
     event.preventDefault();
   }
 });
 
 restartBtn.addEventListener("click", startGame);
+pauseBtn.addEventListener("click", togglePause);
 gunUpgradeBtn.addEventListener("click", upgradeGun);
 armorUpgradeBtn.addEventListener("click", upgradeArmor);
 normalGunBtn.addEventListener("click", equipNormalGun);
@@ -295,6 +308,10 @@ function handleUpgradeKey(keyName) {
 }
 
 function handleGameKey(keyName) {
+  if (keyName.toLowerCase() === "p") {
+    togglePause();
+  }
+
   if (keyName === "1") {
     equipNormalGun();
   }
@@ -394,7 +411,7 @@ function handleShooting(time) {
 function shootIfReady(time) {
   const shootDelay = getShootDelay();
 
-  if (gameOver || win || time - lastShotTime < shootDelay) {
+  if (gameOver || win || paused || time - lastShotTime < shootDelay) {
     return;
   }
 
@@ -803,6 +820,64 @@ function updateTimedPowerups(time) {
   }
 }
 
+function togglePause() {
+  if (gameOver || win) {
+    return;
+  }
+
+  if (paused) {
+    resumeGame();
+  } else {
+    pauseGame();
+  }
+}
+
+function pauseGame() {
+  paused = true;
+  pauseStartedAt = performance.now();
+  resetJoystick();
+  pointerShooting = false;
+  pauseBtn.textContent = "Resume";
+  updateAllButtons(pauseStartedAt);
+  updateInfo();
+}
+
+function resumeGame() {
+  const pauseDuration = performance.now() - pauseStartedAt;
+  shiftGameTimers(pauseDuration);
+  paused = false;
+  pauseStartedAt = 0;
+  pauseBtn.textContent = "Pause";
+  updateAllButtons();
+}
+
+function shiftGameTimers(duration) {
+  lastShotTime += duration;
+  lastEnemySpawnTime += duration;
+  lastBossHitTime += duration;
+
+  if (shieldActiveUntil) {
+    shieldActiveUntil += duration;
+  }
+
+  if (player.armorRepairEndTime) {
+    player.armorRepairEndTime += duration;
+  }
+
+  if (player.activeSkillEndTime) {
+    player.activeSkillEndTime += duration;
+  }
+
+  player.rocketReadyTime += duration;
+  player.minigunReadyTime += duration;
+  player.molotovReadyTime += duration;
+
+  for (const fire of fireAreas) {
+    fire.endTime += duration;
+    fire.lastDamageTime += duration;
+  }
+}
+
 function isShieldActive(time) {
   return score >= SHIELD_UNLOCK_SCORE && time < shieldActiveUntil;
 }
@@ -810,7 +885,7 @@ function isShieldActive(time) {
 function activateShield() {
   const now = performance.now();
 
-  if (score < SHIELD_UNLOCK_SCORE || gameOver || win || isShieldActive(now)) {
+  if (score < SHIELD_UNLOCK_SCORE || gameOver || win || paused || isShieldActive(now)) {
     return;
   }
 
@@ -842,7 +917,7 @@ function equipLaserGun() {
 function activateRocketSkill() {
   const now = performance.now();
 
-  if (!isRocketUnlocked() || gameOver || win || now < player.rocketReadyTime) {
+  if (!isRocketUnlocked() || gameOver || win || paused || now < player.rocketReadyTime) {
     return;
   }
 
@@ -856,7 +931,7 @@ function activateRocketSkill() {
 function activateMinigunSkill() {
   const now = performance.now();
 
-  if (!isMinigunUnlocked() || gameOver || win || now < player.minigunReadyTime) {
+  if (!isMinigunUnlocked() || gameOver || win || paused || now < player.minigunReadyTime) {
     return;
   }
 
@@ -870,7 +945,7 @@ function activateMinigunSkill() {
 function useMolotovSkill() {
   const now = performance.now();
 
-  if (!isMolotovUnlocked() || gameOver || win || now < player.molotovReadyTime) {
+  if (!isMolotovUnlocked() || gameOver || win || paused || now < player.molotovReadyTime) {
     return;
   }
 
@@ -984,7 +1059,7 @@ function drawPlayer() {
   ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
   ctx.fill();
 
-  if (isShieldActive(performance.now())) {
+  if (isShieldActive(getDisplayTime())) {
     ctx.strokeStyle = "#80e6ff";
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -1049,24 +1124,42 @@ function drawBoss() {
 }
 
 function drawMessage() {
-  if (!gameOver && !win) {
+  if (!gameOver && !win && !paused) {
     return;
   }
 
   ctx.save();
+  if (paused) {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
   ctx.fillStyle = "white";
   ctx.font = Math.max(28, Math.min(50, canvas.width / 8)) + "px Arial";
   ctx.textAlign = "center";
-  ctx.fillText(win ? "YOU WIN!" : "GAME OVER", canvas.width / 2, canvas.height / 2);
+  ctx.fillText(getMessageText(), canvas.width / 2, canvas.height / 2);
   ctx.restore();
 }
 
+function getMessageText() {
+  if (paused) {
+    return "PAUSED";
+  }
+
+  return win ? "YOU WIN!" : "GAME OVER";
+}
+
 function updateInfo() {
-  const now = performance.now();
-  updateTimedPowerups(now);
-  updateAllButtons();
+  const now = getDisplayTime();
+
+  if (!paused && !gameOver && !win) {
+    updateTimedPowerups(now);
+  }
+
+  updateAllButtons(now);
 
   let statusText =
+    (paused ? "Paused | " : "") +
     "Health: " + Math.ceil(player.health) + "/" + player.maxHealth +
     " | Score: " + score +
     " | Wave: " + wave +
@@ -1158,12 +1251,18 @@ function getCooldownText(time, readyTime, unlocked) {
   return "Ready";
 }
 
-function updateAllButtons() {
+function getDisplayTime() {
+  return paused ? pauseStartedAt : performance.now();
+}
+
+function updateAllButtons(time) {
   if (!player) {
     return;
   }
 
-  const now = performance.now();
+  const now = time || getDisplayTime();
+  pauseBtn.textContent = paused ? "Resume" : "Pause";
+  pauseBtn.disabled = gameOver || win;
   updateWeaponButtons();
   updateSkillButton(rocketBtn, "3 Rocket Launcher", isRocketUnlocked(), player.rocketReadyTime, "rocket", now);
   updateSkillButton(minigunBtn, "4 Minigun", isMinigunUnlocked(), player.minigunReadyTime, "minigun", now);
@@ -1186,7 +1285,7 @@ function updateWeaponButtons() {
 
 function updateSkillButton(button, label, unlocked, readyTime, skillName, time) {
   button.classList.remove("ready", "cooldown", "active-skill");
-  button.disabled = !unlocked || gameOver || win || time < readyTime;
+  button.disabled = !unlocked || gameOver || win || paused || time < readyTime;
 
   if (!unlocked) {
     button.textContent = label + " - Locked";
@@ -1210,7 +1309,7 @@ function updateSkillButton(button, label, unlocked, readyTime, skillName, time) 
 function updateShieldButton(time) {
   const shieldUnlocked = score >= SHIELD_UNLOCK_SCORE;
 
-  shieldBtn.disabled = !shieldUnlocked || isShieldActive(time) || gameOver || win;
+  shieldBtn.disabled = !shieldUnlocked || isShieldActive(time) || gameOver || win || paused;
 
   if (!shieldUnlocked) {
     shieldBtn.textContent = "Shield - Locked";
@@ -1226,9 +1325,11 @@ function updateShieldButton(time) {
 }
 
 function gameLoop(time) {
-  updateTimedPowerups(time);
+  if (!paused) {
+    updateTimedPowerups(time);
+  }
 
-  if (!gameOver && !win) {
+  if (!gameOver && !win && !paused) {
     update(time);
   }
 
