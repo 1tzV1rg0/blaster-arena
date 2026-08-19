@@ -72,6 +72,7 @@ const EXPLOSIVE_ENEMY_SIZE = 28;
 const EXPLOSIVE_ENEMY_FUSE_TIME = 1400;
 const EXPLOSIVE_ENEMY_TRIGGER_RADIUS = 82;
 const EXPLOSIVE_ENEMY_EXPLOSION_RADIUS = ENEMY_NORMAL_SIZE * 2;
+const EXPLOSIVE_ENEMY_DAMAGE_TO_ENEMIES = 60;
 const CANNON_LENGTH = 26;
 const CANNON_WIDTH = 12;
 
@@ -872,6 +873,24 @@ function updateExplosiveEnemy(enemy, enemyIndex, time) {
   }
 
   enemies.splice(enemyIndex, 1);
+  damageEnemiesInExplosion(enemy);
+}
+
+function damageEnemiesInExplosion(explosiveEnemy) {
+  for (let enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex--) {
+    const enemy = enemies[enemyIndex];
+    const distance = Math.hypot(enemy.x - explosiveEnemy.x, enemy.y - explosiveEnemy.y);
+
+    if (distance > EXPLOSIVE_ENEMY_EXPLOSION_RADIUS + enemy.size / 2) {
+      continue;
+    }
+
+    enemy.health -= EXPLOSIVE_ENEMY_DAMAGE_TO_ENEMIES;
+
+    if (enemy.health <= 0) {
+      defeatEnemy(enemyIndex);
+    }
+  }
 }
 
 function applyPlayerDamage(damage, time, isSpecialEnemy) {
