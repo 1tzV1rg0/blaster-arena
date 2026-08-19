@@ -76,6 +76,12 @@ const BOSS_LIST = [
   { number: 4, wave: 20, health: 1200, size: 130, damage: 90, speed: 1.55 }
 ];
 
+const DIFFICULTY_SETTINGS = {
+  easy: { playerHealth: 150, enemyDamage: 5, bossInstantDeath: false },
+  normal: { playerHealth: 100, enemyDamage: 10, bossInstantDeath: false },
+  hard: { playerHealth: 75, enemyDamage: 15, bossInstantDeath: true }
+};
+
 // This object remembers which keyboard controls are being held down.
 const keys = {};
 const joystickInput = { x: 0, y: 0, active: false, pointerId: null };
@@ -170,14 +176,15 @@ function startGame() {
   gameStarted = true;
   gameSettings.difficulty = selectedDifficulty;
   startMenu.classList.add("hidden");
+  const difficultySettings = getDifficultySettings();
 
   player = {
     x: canvas.width / 2,
     y: canvas.height - 80,
     radius: 20,
     speed: 5,
-    maxHealth: 100,
-    health: 100,
+    maxHealth: difficultySettings.playerHealth,
+    health: difficultySettings.playerHealth,
     gunLevel: 1,
     laserLevel: 1,
     armorLevel: 1,
@@ -514,7 +521,7 @@ function spawnEnemy(time) {
   const strongChance = Math.min(0.15 + wave * 0.04, 0.65);
   const isStrong = wave >= 2 && Math.random() < strongChance;
   const baseHealth = isStrong ? 50 : 20;
-  const baseDamage = isStrong ? 20 : 10;
+  const baseDamage = getEnemyBaseDamage(isStrong);
   const baseSpeed = isStrong ? ENEMY_STRONG_START_SPEED : ENEMY_NORMAL_START_SPEED;
   const enemySpeed = Math.min(
     ENEMY_MAX_SPEED,
@@ -532,6 +539,11 @@ function spawnEnemy(time) {
   });
 
   lastEnemySpawnTime = time;
+}
+
+function getEnemyBaseDamage(isStrong) {
+  const enemyDamage = getDifficultySettings().enemyDamage;
+  return isStrong ? enemyDamage * 2 : enemyDamage;
 }
 
 function spawnBossIfNeeded() {
@@ -804,13 +816,13 @@ function checkPlayerHits(time) {
     const enemy = enemies[enemyIndex];
 
     if (circleTouchesSquare(player, enemy)) {
-      applyPlayerDamage(enemy.damage, time);
+      applyPlayerDamage(enemy.damage, time, false);
       enemies.splice(enemyIndex, 1);
     }
   }
 
   if (boss && time - lastBossHitTime > 700 && circleTouchesSquare(player, boss)) {
-    applyPlayerDamage(boss.damage, time);
+    applyPlayerDamage(boss.damage, time, true);
     lastBossHitTime = time;
   }
 
@@ -822,8 +834,13 @@ function checkPlayerHits(time) {
   }
 }
 
-function applyPlayerDamage(damage, time) {
+function applyPlayerDamage(damage, time, isSpecialEnemy) {
   if (isShieldActive(time)) {
+    return;
+  }
+
+  if (isSpecialEnemy && getDifficultySettings().bossInstantDeath) {
+    player.health = 0;
     return;
   }
 
@@ -1202,6 +1219,7 @@ function updateInfo() {
   let statusText =
     (paused ? "Paused | " : "") +
     "Health: " + Math.ceil(player.health) + "/" + player.maxHealth +
+    " | Difficulty: " + getDifficultyName() +
     " | Score: " + score +
     " | Wave: " + wave +
     " | Current Regular Weapon: " + getWeaponName() +
@@ -1220,6 +1238,10 @@ function updateInfo() {
 
 function getWeaponName() {
   return player.weapon === "laser" ? "Laser Gun" : "Normal Gun";
+}
+
+function getDifficultyName() {
+  return gameSettings.difficulty.charAt(0).toUpperCase() + gameSettings.difficulty.slice(1);
 }
 
 function getActiveSkillText(time) {
@@ -1294,6 +1316,10 @@ function getCooldownText(time, readyTime, unlocked) {
 
 function getDisplayTime() {
   return paused ? pauseStartedAt : performance.now();
+}
+
+function getDifficultySettings() {
+  return DIFFICULTY_SETTINGS[gameSettings.difficulty] || DIFFICULTY_SETTINGS.normal;
 }
 
 function updateAllButtons(time) {
