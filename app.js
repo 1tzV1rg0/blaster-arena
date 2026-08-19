@@ -66,6 +66,12 @@ const MOLOTOV_FIRE_TICK_TIME = 500;
 const ENEMY_NORMAL_START_SPEED = 0.5;
 const ENEMY_STRONG_START_SPEED = 0.8;
 const ENEMY_MAX_SPEED = 2.0;
+const ENEMY_NORMAL_SIZE = 24;
+const ENEMY_STRONG_SIZE = 32;
+const EXPLOSIVE_ENEMY_SIZE = 28;
+const EXPLOSIVE_ENEMY_FUSE_TIME = 1400;
+const EXPLOSIVE_ENEMY_TRIGGER_RADIUS = 82;
+const EXPLOSIVE_ENEMY_EXPLOSION_RADIUS = ENEMY_NORMAL_SIZE * 2;
 const CANNON_LENGTH = 26;
 const CANNON_WIDTH = 12;
 
@@ -77,9 +83,9 @@ const BOSS_LIST = [
 ];
 
 const DIFFICULTY_SETTINGS = {
-  easy: { playerHealth: 150, enemyDamage: 5, bossInstantDeath: false },
-  normal: { playerHealth: 100, enemyDamage: 10, bossInstantDeath: false },
-  hard: { playerHealth: 75, enemyDamage: 15, bossInstantDeath: true }
+  easy: { playerHealth: 150, enemyDamage: 5, explosiveDamage: 10, bossInstantDeath: false },
+  normal: { playerHealth: 100, enemyDamage: 10, explosiveDamage: 20, bossInstantDeath: false },
+  hard: { playerHealth: 75, enemyDamage: 15, explosiveDamage: 30, bossInstantDeath: true }
 };
 
 // This object remembers which keyboard controls are being held down.
@@ -518,9 +524,11 @@ function spawnEnemy(time) {
     return;
   }
 
+  const explosiveChance = Math.min(0.08 + wave * 0.015, 0.22);
+  const isExplosive = wave >= 3 && Math.random() < explosiveChance;
   const strongChance = Math.min(0.15 + wave * 0.04, 0.65);
-  const isStrong = wave >= 2 && Math.random() < strongChance;
-  const baseHealth = isStrong ? 50 : 20;
+  const isStrong = !isExplosive && wave >= 2 && Math.random() < strongChance;
+  const baseHealth = isExplosive ? 35 : isStrong ? 50 : 20;
   const baseDamage = getEnemyBaseDamage(isStrong);
   const baseSpeed = isStrong ? ENEMY_STRONG_START_SPEED : ENEMY_NORMAL_START_SPEED;
   const enemySpeed = Math.min(
@@ -531,11 +539,14 @@ function spawnEnemy(time) {
   enemies.push({
     x: 30 + Math.random() * (canvas.width - 60),
     y: -30,
-    size: isStrong ? 32 : 24,
+    size: isExplosive ? EXPLOSIVE_ENEMY_SIZE : isStrong ? ENEMY_STRONG_SIZE : ENEMY_NORMAL_SIZE,
     health: baseHealth + (wave - 1) * 8 + bossPowerLevel * 25,
     damage: baseDamage + (wave - 1) * 2 + bossPowerLevel * 6,
     speed: enemySpeed,
-    strong: isStrong
+    strong: isStrong,
+    explosive: isExplosive,
+    exploding: false,
+    fuseEndTime: 0
   });
 
   lastEnemySpawnTime = time;
@@ -575,6 +586,10 @@ function spawnBossIfNeeded() {
 
 function moveEnemies() {
   for (const enemy of enemies) {
+    if (enemy.exploding) {
+      continue;
+    }
+
     moveSquareTowardPlayer(enemy);
   }
 
@@ -815,6 +830,11 @@ function checkPlayerHits(time) {
   for (let enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex--) {
     const enemy = enemies[enemyIndex];
 
+    if (enemy.explosive) {
+      updateExplosiveEnemy(enemy, enemyIndex, time);
+      continue;
+    }
+
     if (circleTouchesSquare(player, enemy)) {
       applyPlayerDamage(enemy.damage, time, false);
       enemies.splice(enemyIndex, 1);
@@ -832,6 +852,26 @@ function checkPlayerHits(time) {
     restartBtn.style.display = "inline-block";
     updateAllButtons();
   }
+}
+
+function updateExplosiveEnemy(enemy, enemyIndex, time) {
+  const distanceToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+
+  if (!enemy.exploding && distanceToPlayer <= EXPLOSIVE_ENEMY_TRIGGER_RADIUS) {
+    enemy.exploding = true;
+    enemy.fuseEndTime = time + EXPLOSIVE_ENEMY_FUSE_TIME;
+    return;
+  }
+
+  if (!enemy.exploding || time < enemy.fuseEndTime) {
+    return;
+  }
+
+  if (distanceToPlayer <= EXPLOSIVE_ENEMY_EXPLOSION_RADIUS + player.radius) {
+    applyPlayerDamage(getDifficultySettings().explosiveDamage, time, false);
+  }
+
+  enemies.splice(enemyIndex, 1);
 }
 
 function applyPlayerDamage(damage, time, isSpecialEnemy) {
@@ -1157,6 +1197,11 @@ function drawFireAreas() {
 
 function drawEnemies() {
   for (const enemy of enemies) {
+    if (enemy.explosive) {
+      drawExplosiveEnemy(enemy);
+      continue;
+    }
+
     ctx.fillStyle = enemy.strong ? "#9b5cff" : "#f04d4d";
     ctx.fillRect(
       enemy.x - enemy.size / 2,
@@ -1165,6 +1210,40 @@ function drawEnemies() {
       enemy.size
     );
   }
+}
+
+function drawExplosiveEnemy(enemy) {
+  const now = getDisplayTime();
+  const fuseProgress = enemy.exploding
+    ? clamp(1 - (enemy.fuseEndTime - now) / EXPLOSIVE_ENEMY_FUSE_TIME, 0, 1)
+    : 0;
+
+  if (enemy.exploding) {
+    ctx.fillStyle = "rgba(255, 190, 70, " + (0.12 + fuseProgress * 0.2) + ")";
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, EXPLOSIVE_ENEMY_EXPLOSION_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffdd70";
+    ctx.lineWidth = 2 + fuseProgress * 3;
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, EXPLOSIVE_ENEMY_EXPLOSION_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = enemy.exploding && Math.floor(now / 140) % 2 === 0 ? "#ffef8a" : "#2bbf62";
+  ctx.fillRect(
+    enemy.x - enemy.size / 2,
+    enemy.y - enemy.size / 2,
+    enemy.size,
+    enemy.size
+  );
+
+  ctx.fillStyle = "#101216";
+  const eyeSize = Math.max(4, enemy.size * 0.18);
+  ctx.fillRect(enemy.x - enemy.size * 0.25, enemy.y - enemy.size * 0.2, eyeSize, eyeSize);
+  ctx.fillRect(enemy.x + enemy.size * 0.12, enemy.y - enemy.size * 0.2, eyeSize, eyeSize);
+  ctx.fillRect(enemy.x - eyeSize / 2, enemy.y + enemy.size * 0.12, eyeSize, eyeSize * 1.35);
 }
 
 function drawBoss() {
