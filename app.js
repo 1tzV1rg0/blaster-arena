@@ -15,6 +15,20 @@ const shieldBtn = document.getElementById("shieldBtn");
 const rocketBtn = document.getElementById("rocketBtn");
 const minigunBtn = document.getElementById("minigunBtn");
 const molotovBtn = document.getElementById("molotovBtn");
+const startMenu = document.getElementById("startMenu");
+const startBtn = document.getElementById("startBtn");
+const difficultyBtns = document.querySelectorAll(".difficulty-btn");
+const gameControlBtns = [
+  normalGunBtn,
+  laserGunBtn,
+  rocketBtn,
+  minigunBtn,
+  molotovBtn,
+  shieldBtn,
+  gunUpgradeBtn,
+  armorUpgradeBtn,
+  pauseBtn
+];
 
 const ENEMIES_PER_WAVE = 8;
 const NORMAL_SHOOT_DELAY = 200;
@@ -65,7 +79,10 @@ const BOSS_LIST = [
 // This object remembers which keyboard controls are being held down.
 const keys = {};
 const joystickInput = { x: 0, y: 0, active: false, pointerId: null };
+const gameSettings = { difficulty: "normal" };
 let pointerShooting = false;
+let gameStarted = false;
+let selectedDifficulty = "normal";
 
 let player;
 let bullets;
@@ -150,6 +167,9 @@ function scheduleResizeCanvas() {
 
 function startGame() {
   resizeCanvas();
+  gameStarted = true;
+  gameSettings.difficulty = selectedDifficulty;
+  startMenu.classList.add("hidden");
 
   player = {
     x: canvas.width / 2,
@@ -171,7 +191,8 @@ function startGame() {
     activeSkillEndTime: 0,
     rocketReadyTime: 0,
     minigunReadyTime: 0,
-    molotovReadyTime: 0
+    molotovReadyTime: 0,
+    difficulty: gameSettings
   };
 
   bullets = [];
@@ -194,9 +215,11 @@ function startGame() {
   lastBossHitTime = 0;
   pauseStartedAt = 0;
   pauseBtn.textContent = "Pause";
+  pauseBtn.style.display = "block";
   pauseBtn.disabled = false;
   restartBtn.style.display = "none";
   upgradeMenu.classList.remove("show");
+  setGameControlsDisabled(false);
   updateAllButtons();
 
   if (animationId) {
@@ -235,6 +258,16 @@ document.addEventListener("keyup", event => {
 
 restartBtn.addEventListener("click", startGame);
 pauseBtn.addEventListener("click", togglePause);
+startBtn.addEventListener("click", startGame);
+difficultyBtns.forEach(button => {
+  button.addEventListener("click", () => {
+    selectedDifficulty = button.dataset.difficulty;
+    difficultyBtns.forEach(difficultyBtn => {
+      difficultyBtn.classList.toggle("selected", difficultyBtn === button);
+    });
+    startBtn.classList.add("show");
+  });
+});
 gunUpgradeBtn.addEventListener("click", upgradeGun);
 armorUpgradeBtn.addEventListener("click", upgradeArmor);
 normalGunBtn.addEventListener("click", equipNormalGun);
@@ -247,6 +280,10 @@ window.addEventListener("resize", scheduleResizeCanvas);
 window.addEventListener("orientationchange", scheduleResizeCanvas);
 
 arena.addEventListener("pointerdown", event => {
+  if (!gameStarted) {
+    return;
+  }
+
   event.preventDefault();
   pointerShooting = true;
   arena.setPointerCapture(event.pointerId);
@@ -308,6 +345,10 @@ function handleUpgradeKey(keyName) {
 }
 
 function handleGameKey(keyName) {
+  if (!gameStarted) {
+    return;
+  }
+
   if (keyName.toLowerCase() === "p") {
     togglePause();
   }
@@ -411,7 +452,7 @@ function handleShooting(time) {
 function shootIfReady(time) {
   const shootDelay = getShootDelay();
 
-  if (gameOver || win || paused || time - lastShotTime < shootDelay) {
+  if (!gameStarted || gameOver || win || paused || time - lastShotTime < shootDelay) {
     return;
   }
 
@@ -821,7 +862,7 @@ function updateTimedPowerups(time) {
 }
 
 function togglePause() {
-  if (gameOver || win) {
+  if (!gameStarted || gameOver || win) {
     return;
   }
 
@@ -1271,6 +1312,12 @@ function updateAllButtons(time) {
   updateUpgradeButtons();
 }
 
+function setGameControlsDisabled(disabled) {
+  gameControlBtns.forEach(button => {
+    button.disabled = disabled;
+  });
+}
+
 function updateWeaponButtons() {
   const laserUnlocked = score >= LASER_UNLOCK_SCORE;
 
@@ -1340,4 +1387,8 @@ function gameLoop(time) {
   }
 }
 
-startGame();
+resizeCanvas();
+setGameControlsDisabled(true);
+pauseBtn.style.display = "none";
+restartBtn.style.display = "none";
+info.textContent = "Choose a difficulty to begin. Default difficulty is Normal.";

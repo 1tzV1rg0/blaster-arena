@@ -44,6 +44,17 @@
         <p id="info"></p>
         <div class="arena">
           <canvas id="gameCanvas" width="1150" height="680"></canvas>
+          <div id="startMenu" class="start-menu" aria-label="Start menu">
+            <div class="start-menu-content">
+              <h2>Choose Difficulty</h2>
+              <div class="difficulty-options" role="group" aria-label="Difficulty">
+                <button type="button" class="difficulty-btn" data-difficulty="easy">Easy</button>
+                <button type="button" class="difficulty-btn selected" data-difficulty="normal">Normal</button>
+                <button type="button" class="difficulty-btn" data-difficulty="hard">Hard</button>
+              </div>
+              <button id="startBtn" type="button" class="start-btn">Start Game</button>
+            </div>
+          </div>
           <div id="joystick" class="joystick" aria-label="Movement joystick">
             <div id="joystickKnob" class="joystick-knob"></div>
           </div>

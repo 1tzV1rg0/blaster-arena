@@ -193,6 +193,67 @@ button:disabled {
   pointer-events: none;
 }
 
+.start-menu {
+  position: absolute;
+  inset: 3px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  border-radius: 8px;
+  background: rgba(15, 17, 23, 0.9);
+}
+
+.start-menu.hidden {
+  display: none;
+}
+
+.start-menu-content {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 2px solid #e8edf2;
+  border-radius: 8px;
+  background: #242832;
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.42);
+}
+
+.start-menu h2 {
+  margin: 0;
+  color: #f7d46a;
+  font-size: 22px;
+  text-align: center;
+}
+
+.difficulty-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.difficulty-btn,
+.start-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 15px;
+}
+
+.difficulty-btn.selected {
+  color: #111;
+  background: #f7d46a;
+  border-color: #fff4b0;
+}
+
+.start-btn {
+  display: none;
+  background: #1c765a;
+}
+
+.start-btn.show {
+  display: block;
+}
+
 #pauseBtn,
 #restartBtn {
   display: none;
@@ -291,6 +352,19 @@ button:disabled {
     left: 14px;
     bottom: 14px;
     width: clamp(76px, 24vw, 104px);
+  }
+
+  .start-menu {
+    padding: 12px;
+  }
+
+  .start-menu-content {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .difficulty-options {
+    grid-template-columns: 1fr;
   }
 }
 
